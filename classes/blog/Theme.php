@@ -38,5 +38,47 @@ class Theme{
         $stmt->execute();
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
+    public static function getById(PDO $pdo, int $id)
+    {
+        $sql = "SELECT * FROM themes WHERE id_theme = :id";
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute(['id' => $id]);
+        return $stmt->fetch(PDO::FETCH_OBJ);
+    }
+
+    public static function create(PDO $pdo, string $titre, string $description, int $actif)
+    {
+        $sql = "INSERT INTO themes (titre_theme, description_theme, actif)
+                VALUES (:titre, :description, :actif)";
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute([
+            'titre' => $titre,
+            'description' => $description,
+            'actif' => $actif
+        ]);
+    }
+
+    public static function update(PDO $pdo, int $id, string $titre, string $description, int $actif)
+    {
+        $sql = "UPDATE themes 
+                SET titre_theme = :titre,
+                    description_theme = :description,
+                    actif = :actif
+                WHERE id_theme = :id";
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute([
+            'id' => $id,
+            'titre' => $titre,
+            'description' => $description,
+            'actif' => $actif
+        ]);
+    }
+
+    public static function toggle(PDO $pdo, int $id)
+    {
+        $sql = "UPDATE themes SET actif = NOT actif WHERE id_theme = :id";
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute(['id' => $id]);
+    }
 }
 ?>

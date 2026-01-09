@@ -105,5 +105,35 @@ class Commentaire
         ':id_client' => $id_client
     ]);
 }
+public static function countAll(PDO $pdo)
+    {
+        return $pdo->query("SELECT COUNT(*) FROM commentaires")->fetchColumn();
+    }
+
+    public static function countSoftDeleted(PDO $pdo)
+    {
+        return $pdo->query("SELECT COUNT(*) FROM commentaires WHERE soft_deleted = 1")->fetchColumn();
+    }
+
+    public static function getById(PDO $pdo, int $id)
+    {
+        $sql = "SELECT * FROM commentaires WHERE id_theme = :id";
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute(['id' => $id]);
+        return $stmt->fetch(PDO::FETCH_OBJ);
+    }
+    public static function update(PDO $pdo, int $id, string $titre, string $contenu)
+    {
+        $sql = "UPDATE commentaires
+                SET titre_com = :titre,
+                    contenu = :contenu
+                WHERE id_com = :id";
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute([
+            'id' => $id,
+            'titre' => $titre,
+            'contenu' => $contenu
+        ]);
+    }
 
 }

@@ -80,6 +80,21 @@ class Article{
             
         ]);
     }
+      public static function countAll(PDO $pdo)
+    {
+        return $pdo->query("SELECT COUNT(*) FROM articles")->fetchColumn();
+    }
+
+    public static function countByTheme(PDO $pdo)
+    {
+        $sql = "
+            SELECT t.titre_theme, COUNT(a.id_article) AS total
+            FROM themes t
+            LEFT JOIN articles a ON a.id_theme = t.id_theme
+            GROUP BY t.id_theme
+        ";
+        return $pdo->query($sql)->fetchAll(PDO::FETCH_OBJ);
+    }
     
 }
 ?>  
