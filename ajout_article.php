@@ -46,7 +46,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $contenu,
             $tags
         );
-
+         
+        
         if ($article->insert($pdo)) {
             $success = true;
         } else {

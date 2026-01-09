@@ -92,4 +92,18 @@ class Commentaire
             ':id_commentaire' => $id_commentaire
         ]);
     }
+    public static function softDelete(PDO $pdo, int $id_commentaire, int $id_client)
+{
+    $sql = "UPDATE commentaires
+            SET soft_deleted = 1
+            WHERE id_com = :id_commentaire
+              AND id_client = :id_client";
+
+    $stmt = $pdo->prepare($sql);
+    return $stmt->execute([
+        ':id_commentaire' => $id_commentaire,
+        ':id_client' => $id_client
+    ]);
+}
+
 }
