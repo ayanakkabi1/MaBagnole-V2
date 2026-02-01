@@ -1,18 +1,18 @@
 <?php
 class Database {
-    private $pdo;
+    private static ?PDO $pdo = null;
 
-    public function __construct() {
-        try {
-            $this->pdo = new PDO("mysql:host=localhost;dbname=mabagnole;charset=utf8", "root", "");
-            $this->pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-        } catch (Exception $e) {
-            die("Erreur : " . $e->getMessage());
+    public function getPdo(): PDO {
+        if (self::$pdo === null) {
+            $host = getenv('DB_HOST') ?: 'localhost';
+            $name = getenv('DB_NAME') ?: 'mabagnole';
+            $user = getenv('DB_USER') ?: 'root';
+            $pass = getenv('DB_PASS') ?: '';
+            self::$pdo = new PDO("mysql:host=$host;dbname=$name;charset=utf8mb4", $user, $pass, [
+                PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+                PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+            ]);
         }
-    }
-
-    public function getPdo() {
-        return $this->pdo;
+        return self::$pdo;
     }
 }
-?>

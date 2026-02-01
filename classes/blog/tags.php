@@ -3,7 +3,7 @@ class Tag
 {
     private $id_tag;
     private $titre_tag;
-    public function __construct($id_tag = null, $titre_tag)
+    public function __construct(?int $id_tag = null, ?string $titre_tag = null)
     {
         $this->titre_tag = $titre_tag;
         $this->id_tag = $id_tag;
