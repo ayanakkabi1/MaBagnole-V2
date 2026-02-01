@@ -1,5 +1,4 @@
 <?php
-include_once 'classes/user.php';
 class Client extends user{
     public function __construct(int $id, string $nom, string $email, string $motDePasseHash, string $role)
     {
