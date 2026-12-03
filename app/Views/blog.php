@@ -1,83 +1,8 @@
-<?php 
-session_start(); 
-require_once 'classes/Database.php';
-include_once 'classes/blog/Article.php';
-include_once 'classes/blog/Theme.php';
-
-use Blog\Theme;
-
-$id_theme_selectionne = isset($_GET['theme']) ? (int)$_GET['theme'] : null;
-$recherche = isset($_GET['search']) ? trim($_GET['search']) : '';
-$articles = [];
-$list_theme = [];
-$erreur = null;
-
-try {
-    $db = new Database();
-    $pdo = $db->getPdo();
-
-    
-    $list_theme = Theme::listerTousActifs($pdo);
-
-    
-    $sql = "SELECT a.*, t.titre_theme 
-            FROM articles a 
-            JOIN themes t ON a.id_theme = t.id_theme 
-            WHERE a.status = 1";
-
-    $params = [];
-
-   
-    if ($id_theme_selectionne) {
-        $sql .= " AND a.id_theme = :id_theme";
-        $params['id_theme'] = $id_theme_selectionne;
-    }
-
-    
-    if (!empty($recherche)) {
-        $sql .= " AND a.titre_article LIKE :search";
-        $params['search'] = "%$recherche%";
-    }
-
-    $sql .= " ORDER BY a.date_publication DESC";
-    
-    $stmt = $pdo->prepare($sql);
-    $stmt->execute($params);
-    $articles = $stmt->fetchAll(PDO::FETCH_ASSOC);
-
-} catch (Exception $e) {
-    $erreur = "Système hors ligne : " . $e->getMessage();
-}
-?>
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MA BAGNOLE - BLOG</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <style>
-        .scrollbar-custom::-webkit-scrollbar { height: 12px; }
-        .scrollbar-custom::-webkit-scrollbar-track { background: #fff; border: 4px solid #000; }
-        .scrollbar-custom::-webkit-scrollbar-thumb { background: #000; border: 2px solid #fff; }
-        
-        .brutalist-card:hover { 
-            transform: translate(-4px, -4px); 
-            box-shadow: 12px 12px 0px 0px rgba(0,0,0,1); 
-        }
-        
-        .flex-nowrap { white-space: nowrap; }
-    </style>
-</head>
+<?php $title = 'MA BAGNOLE - BLOG'; ?>
+<?php partial('head'); ?>
 <body class="bg-white text-black font-sans uppercase">
+<?php partial('site_header'); ?>
 
-    <header class="border-b-8 border-black p-8 flex justify-between items-center sticky top-0 bg-white z-50">
-        <a href="blog.php" class="text-4xl font-black italic tracking-tighter hover:skew-x-12 transition">MA BAGNOLE.</a>
-        <nav class="flex gap-6 font-black text-xs italic">
-            <a href="dashboard_client.php" class="border-2 border-black px-4 py-2 hover:bg-black hover:text-white transition">DASHBOARD</a>
-            <a href="logout.php" class="bg-red-600 text-white px-4 py-2 border-2 border-black">SORTIE</a>
-        </nav>
-    </header>
 
     <main class="max-w-7xl mx-auto p-8">
         
@@ -87,9 +12,9 @@ try {
         </div>
 
         <section class="mb-12">
-            <form action="blog.php" method="GET" class="flex flex-col md:flex-row gap-4">
-                <?php if($id_theme_selectionne): ?>
-                    <input type="hidden" name="theme" value="<?= $id_theme_selectionne ?>">
+            <form action="/blog" method="GET" class="flex flex-col md:flex-row gap-4">
+                <?php if($idTheme): ?>
+                    <input type="hidden" name="theme" value="<?= $idTheme ?>">
                 <?php endif; ?>
 
                 <div class="relative flex-grow">
@@ -104,8 +29,8 @@ try {
                     RECHERCHER
                 </button>
 
-                <?php if(!empty($recherche) || $id_theme_selectionne): ?>
-                    <a href="blog.php" class="border-4 border-black p-4 text-center font-black hover:bg-gray-100 italic text-xs flex items-center">Tous les articles</a>
+                <?php if(!empty($recherche) || $idTheme): ?>
+                    <a href="/blog" class="border-4 border-black p-4 text-center font-black hover:bg-gray-100 italic text-xs flex items-center">Tous les articles</a>
                 <?php endif; ?>
             </form>
         </section>
@@ -117,11 +42,11 @@ try {
                 </div>
                    
                 <div class="flex flex-nowrap gap-6">
-                    <?php if (!empty($list_theme)): ?>
-                        <?php foreach ($list_theme as $theme): ?>
+                    <?php if (!empty($listTheme)): ?>
+                        <?php foreach ($listTheme as $theme): ?>
                             <div class="group relative shrink-0">
                                 <a href="?theme=<?= $theme['id_theme'] ?><?= !empty($recherche) ? '&search='.urlencode($recherche) : '' ?>" 
-                                   class="<?= ($id_theme_selectionne == $theme['id_theme']) ? 'bg-black text-white' : 'bg-white text-black shadow-[8px_8px_0px_0px_rgba(0,0,0,1)]' ?> border-4 border-black px-8 py-4 font-black text-sm italic hover:bg-black hover:text-white transition-all block">
+                                   class="<?= ($idTheme == $theme['id_theme']) ? 'bg-black text-white' : 'bg-white text-black shadow-[8px_8px_0px_0px_rgba(0,0,0,1)]' ?> border-4 border-black px-8 py-4 font-black text-sm italic hover:bg-black hover:text-white transition-all block">
                                     #<?= htmlspecialchars($theme['titre_theme']) ?>
                                 </a>
                                 
@@ -140,7 +65,7 @@ try {
         <section class="grid grid-cols-1 md:grid-cols-2 gap-12">
             <?php if ($erreur): ?>
                 <div class="col-span-full border-4 border-red-600 p-6 text-red-600 font-black">
-                    <?= $erreur ?>
+                    <?= htmlspecialchars($erreur) ?>
                 </div>
             <?php endif; ?>
 
@@ -164,7 +89,7 @@ try {
                             <?= mb_strimwidth(htmlspecialchars($art['contenu']), 0, 180, "...") ?>
                         </p>
 
-                        <a href="article.php?id=<?= $art['id_article'] ?>" 
+                        <a href="/article/<?= $art['id_article'] ?>" 
                            class="border-4 border-black py-4 text-center font-black text-lg hover:bg-black hover:text-white transition italic uppercase">
                             Ouvrir le dossier →
                         </a>
@@ -175,19 +100,32 @@ try {
                     <p class="text-4xl font-black italic opacity-20 uppercase tracking-widest">
                         <?= (!empty($recherche)) ? "Aucun résultat pour : ".htmlspecialchars($recherche) : "Archive vide." ?>
                     </p>
-                    <a href="blog.php" class="mt-4 inline-block underline font-black">Retourner à l'index</a>
+                    <a href="/blog" class="mt-4 inline-block underline font-black">Retourner à l'index</a>
                 </div>
             <?php endif; ?>
         </section>
+
+        <?php if ($totalPages > 1): ?>
+        <nav class="flex justify-center gap-3 mb-16">
+            <?php
+            $qs = http_build_query(array_filter([
+                'theme' => $idTheme,
+                'search' => $recherche !== '' ? $recherche : null,
+            ]));
+            $base = '/blog' . ($qs ? '?' . $qs . '&' : '?');
+            ?>
+            <?php if ($page > 1): ?>
+                <a href="<?= $base ?>page=<?= $page - 1 ?>" class="border-4 border-black px-5 py-2 font-black text-sm hover:bg-black hover:text-white transition">← PRÉCÉDENT</a>
+            <?php endif; ?>
+            <?php for ($p = 1; $p <= $totalPages; $p++): ?>
+                <a href="<?= $base ?>page=<?= $p ?>"
+                   class="border-4 border-black px-4 py-2 font-black text-sm <?= $p === $page ? 'bg-black text-white' : 'hover:bg-black hover:text-white' ?> transition"><?= $p ?></a>
+            <?php endfor; ?>
+            <?php if ($page < $totalPages): ?>
+                <a href="<?= $base ?>page=<?= $page + 1 ?>" class="border-4 border-black px-5 py-2 font-black text-sm hover:bg-black hover:text-white transition">SUIVANT →</a>
+            <?php endif; ?>
+        </nav>
+        <?php endif; ?>
     </main>
 
-    <footer class="mt-32 border-t-8 border-black p-20 bg-black text-white flex flex-col md:flex-row justify-between items-center">
-        <span class="text-3xl font-black italic">MA BAGNOLE.</span>
-        <div class="text-right">
-            <p class="text-xs font-black opacity-50 tracking-[1em] uppercase">Data_Recovery_System</p>
-            <p class="text-[10px] mt-2 font-bold opacity-30 italic">Propulsé par le bitume et le PHP.</p>
-        </div>
-    </footer>
-
-</body>
-</html>
+    <?php partial('site_footer'); ?>

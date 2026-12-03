@@ -1,100 +1,91 @@
 <?php
 namespace Blog;
 use PDO;
-class Article{
 
-    private $id_article;
-    private $id_theme;
-    private $id_client;
-    private $titre_article;
-    private $contenu;
-    private $tags;
-    private $date_publication;
-    private $status;
-    
-    
+class Article {
 
-    public function __construct($id_theme,$id_client,$titre_article, $contenu,$tags,$status = TRUE)
-    {   
-        $this->id_theme=$id_theme;
-        $this->id_client=$id_client;
-        $this->titre_article=$titre_article;
-        $this->contenu=$contenu;
-        $this->tags=$tags;
-        $this->status=$status;
-    }
-    public function __get($att)
-    {
-         if (property_exists($this, $att)) {
-            return $this->$att;
-        }
-        return null;
-    }
-    public function __set($att, $value){
-          if (!property_exists($this, $att)) {
-            return false;
-        }
-        if ($att === 'status') {
-            $value = (bool) $value;
-        }
+    private ?int $id_article;
+    private int $id_theme;
+    private int $id_client;
+    private string $titre_article;
+    private string $contenu;
+    private ?string $tags;
+    private ?string $date_publication;
+    private bool $status;
 
-        $this->$att = $value;
-    }
-    //listerParTheme($pdo, $idTheme)
-    //trouverParId($pdo, $id)
-    public static function listerParTheme($pdo, $idTheme){
-        $sql="SELECT * FROM article where id_theme=:idTheme";
-         $stmt = $pdo->prepare($sql);
-        $stmt->execute();
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
-    }
-    public static function trouverParId($pdo, $id){
-        $sql="SELECT * FROM article where id_article=:id";
-        $stmt = $pdo->prepare($sql);
-        $stmt->execute();
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    public function __construct(int $id_theme, int $id_client, string $titre_article, string $contenu, ?string $tags = null, bool $status = true, ?int $id_article = null) {
+        $this->id_article = $id_article;
+        $this->id_theme = $id_theme;
+        $this->id_client = $id_client;
+        $this->titre_article = $titre_article;
+        $this->contenu = $contenu;
+        $this->tags = $tags;
+        $this->status = $status;
     }
 
-     //rechercherParTitre($pdo, $motCle) utilisant LIKE.
-    public static function rechercherParTitre($pdo, $motCle){
-        $sql="SELECT * FROM article
-        where titre_article Like 'motCle'";
-        $stmt = $pdo->prepare($sql);
-        $stmt->execute();
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    public function getIdArticle(): ?int { return $this->id_article; }
+    public function getIdTheme(): int { return $this->id_theme; }
+    public function getIdClient(): int { return $this->id_client; }
+    public function getTitreArticle(): string { return $this->titre_article; }
+    public function getContenu(): string { return $this->contenu; }
+    public function getTags(): ?string { return $this->tags; }
+
+    public static function listerParTheme(PDO $pdo, int $idTheme): array {
+        $stmt = $pdo->prepare(
+            "SELECT * FROM articles WHERE id_theme = :idTheme AND status = 1 ORDER BY date_publication DESC"
+        );
+        $stmt->execute(['idTheme' => $idTheme]);
+        return $stmt->fetchAll();
     }
-    
+
+    public static function trouverParId(PDO $pdo, int $id): ?array {
+        $stmt = $pdo->prepare(
+            "SELECT a.*, t.titre_theme FROM articles a
+             JOIN themes t ON a.id_theme = t.id_theme
+             WHERE a.id_article = :id AND a.status = 1"
+        );
+        $stmt->execute(['id' => $id]);
+        $row = $stmt->fetch();
+        return $row === false ? null : $row;
+    }
+
+    public static function rechercherParTitre(PDO $pdo, string $motCle): array {
+        $stmt = $pdo->prepare(
+            "SELECT a.*, t.titre_theme FROM articles a
+             JOIN themes t ON a.id_theme = t.id_theme
+             WHERE a.titre_article LIKE :motCle AND a.status = 1
+             ORDER BY a.date_publication DESC"
+        );
+        $stmt->execute(['motCle' => '%' . $motCle . '%']);
+        return $stmt->fetchAll();
+    }
+
     public function insert(PDO $pdo): bool {
-        $sql = "INSERT INTO articles 
-                (id_theme, id_client, titre_article, contenu, date_publication, status)
-                VALUES (:id_theme, :id_client, :titre_article, :contenu, NOW(), 1)";
-
-        $stmt = $pdo->prepare($sql);
-
+        $stmt = $pdo->prepare(
+            "INSERT INTO articles (id_theme, id_client, titre_article, contenu, tags, date_publication, status)
+             VALUES (:id_theme, :id_client, :titre_article, :contenu, :tags, NOW(), 1)"
+        );
         return $stmt->execute([
-            ':id_theme' => $this->id_theme,
-            ':id_client' => $this->id_client,
-            ':titre_article' => $this->titre_article,
-            ':contenu' => $this->contenu,
-            
-            
+            'id_theme' => $this->id_theme,
+            'id_client' => $this->id_client,
+            'titre_article' => $this->titre_article,
+            'contenu' => $this->contenu,
+            'tags' => $this->tags,
         ]);
     }
-      public static function countAll(PDO $pdo)
+
+    public static function countAll(PDO $pdo)
     {
-        return $pdo->query("SELECT COUNT(*) FROM articles")->fetchColumn();
+        return $pdo->query("SELECT COUNT(*) FROM articles WHERE status = 1")->fetchColumn();
     }
 
     public static function countByTheme(PDO $pdo)
     {
-        $sql = "
-            SELECT t.titre_theme, COUNT(a.id_article) AS total
-            FROM themes t
-            LEFT JOIN articles a ON a.id_theme = t.id_theme
-            GROUP BY t.id_theme
-        ";
-        return $pdo->query($sql)->fetchAll(PDO::FETCH_OBJ);
+        return $pdo->query(
+            "SELECT t.titre_theme, COUNT(a.id_article) AS total
+             FROM themes t
+             LEFT JOIN articles a ON a.id_theme = t.id_theme AND a.status = 1
+             GROUP BY t.id_theme"
+        )->fetchAll();
     }
-    
 }
-?>  

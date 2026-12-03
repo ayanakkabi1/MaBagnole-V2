@@ -6,134 +6,113 @@ use PDO;
 
 class Commentaire
 {
+    private ?int $id_commentaire;
+    private int $id_client;
+    private int $id_article;
+    private string $titre_com;
+    private string $contenu_com;
+    private ?string $date_commentaire;
+    private bool $soft_deleted;
 
-    private $id_commentaire;
-    private $id_client;
-    private $id_article;
-    private $titre_com;
-    private $contenu_com;
-    private $date_commentaire;
-    private $soft_deleted;
-    public function __construct($id_client, $id_article, $titre_com, $contenu_com, $soft_deleted = false)
-    {
+    public function __construct(
+        int $id_client,
+        int $id_article,
+        string $titre_com,
+        string $contenu_com,
+        bool $soft_deleted = false,
+        ?int $id_commentaire = null
+    ) {
+        $this->id_commentaire = $id_commentaire;
         $this->id_client = $id_client;
         $this->id_article = $id_article;
         $this->titre_com = $titre_com;
         $this->contenu_com = $contenu_com;
         $this->soft_deleted = $soft_deleted;
     }
-    public function __get($att)
+
+    public function getIdCommentaire(): ?int { return $this->id_commentaire; }
+    public function getIdClient(): int { return $this->id_client; }
+    public function getIdArticle(): int { return $this->id_article; }
+    public function getTitreCom(): string { return $this->titre_com; }
+    public function getContenuCom(): string { return $this->contenu_com; }
+    public function getDateCommentaire(): ?string { return $this->date_commentaire; }
+
+    public static function listerParArticle(PDO $pdo, int $idArticle): array
     {
-        if (property_exists($this, $att)) {
-            return $this->$att;
-        }
-        return null;
-    }
-    public function __set($att, $value)
-    {
-        if (!property_exists($this, $att)) {
-            return false;
-        }
-        if ($att === 'soft_deleted') {
-            $value = (bool) $value;
-        }
-        $this->$att = $value;
+        $stmt = $pdo->prepare(
+            "SELECT * FROM commentaires
+             WHERE id_article = :id_article AND soft_deleted = 0
+             ORDER BY date_commentaire DESC"
+        );
+        $stmt->execute(['id_article' => $idArticle]);
+        return $stmt->fetchAll();
     }
 
-    public static function listerParArticle($pdo, $idArticle)
+    public function ajouter(PDO $pdo): bool
     {
-        $sql = "Select * FROM commentaires where id_article=:idArticle";
-        $stmt = $pdo->prepare($sql);
-        $stmt->execute([':idArticle' => $idArticle]);
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
-    }
-    public function ajouter($pdo)
-    {
-        $sqlInsert = "INSERT INTO commentaires (id_client, id_article, titre_com, contenu_com, date_commentaire, soft_deleted) 
-                  VALUES (:id_client, :id_article, :titre, :contenu, NOW(), 0)";
-
-        $stmt = $pdo->prepare($sqlInsert);
-        $success = $stmt->execute([
-            ':id_client'  => $this->id_client,
-            ':id_article' => $this->id_article,
-            ':titre'      => $this->titre_com,
-            ':contenu'    => $this->contenu_com
+        $stmt = $pdo->prepare(
+            "INSERT INTO commentaires (id_client, id_article, titre_com, contenu_com, date_commentaire, soft_deleted)
+             VALUES (:id_client, :id_article, :titre, :contenu, NOW(), 0)"
+        );
+        return $stmt->execute([
+            'id_client' => $this->id_client,
+            'id_article' => $this->id_article,
+            'titre' => $this->titre_com,
+            'contenu' => $this->contenu_com,
         ]);
     }
-    public static function listerParClient(PDO $pdo, int $id_client): array
+
+    public static function listerParClient(PDO $pdo, int $idClient): array
     {
-        $sql = "SELECT *
-            FROM commentaires
-            WHERE id_client = :id_client
-            AND soft_deleted = 0
-            ORDER BY date_commentaire DESC";
-        $stmt = $pdo->prepare($sql);
-        $stmt->execute([
-            ':id_client' => $id_client
-        ]);
-
-        return $stmt->fetchAll(PDO::FETCH_OBJ);
+        $stmt = $pdo->prepare(
+            "SELECT * FROM commentaires
+             WHERE id_client = :id_client AND soft_deleted = 0
+             ORDER BY date_commentaire DESC"
+        );
+        $stmt->execute(['id_client' => $idClient]);
+        return $stmt->fetchAll();
     }
-    public static function modifierCommentaire(
-        PDO $pdo,
-        int $id_commentaire,
-        string $titre_com,
-        string $contenu_com
-    ) {
-        $sql = "UPDATE commentaires
-        SET titre_com = :titre,
-            contenu_com= :contenu
-        WHERE id_com = :id_commentaire";
 
-        $stmt = $pdo->prepare($sql);
-        $stmt->execute([
-            ':titre' => $titre_com,
-            ':contenu' => $contenu_com,
-            ':id_commentaire' => $id_commentaire
-        ]);
-    }
-    public static function softDelete(PDO $pdo, int $id_commentaire, int $id_client)
-{
-    $sql = "UPDATE commentaires
-            SET soft_deleted = 1
-            WHERE id_com = :id_commentaire
-              AND id_client = :id_client";
-
-    $stmt = $pdo->prepare($sql);
-    return $stmt->execute([
-        ':id_commentaire' => $id_commentaire,
-        ':id_client' => $id_client
-    ]);
-}
-public static function countAll(PDO $pdo)
+    public static function findById(PDO $pdo, int $idCommentaire): ?array
     {
-        return $pdo->query("SELECT COUNT(*) FROM commentaires")->fetchColumn();
+        $stmt = $pdo->prepare("SELECT * FROM commentaires WHERE id_commentaire = :id");
+        $stmt->execute(['id' => $idCommentaire]);
+        $row = $stmt->fetch();
+        return $row === false ? null : $row;
+    }
+
+    public static function modifier(PDO $pdo, int $idCommentaire, int $idClient, string $titreCom, string $contenuCom): bool
+    {
+        $stmt = $pdo->prepare(
+            "UPDATE commentaires
+             SET titre_com = :titre, contenu_com = :contenu
+             WHERE id_commentaire = :id AND id_client = :client"
+        );
+        return $stmt->execute([
+            'titre' => $titreCom,
+            'contenu' => $contenuCom,
+            'id' => $idCommentaire,
+            'client' => $idClient,
+        ]);
+    }
+
+    public static function softDelete(PDO $pdo, int $idCommentaire, int $idClient): bool
+    {
+        $stmt = $pdo->prepare(
+            "UPDATE commentaires
+             SET soft_deleted = 1
+             WHERE id_commentaire = :id AND id_client = :client"
+        );
+        return $stmt->execute(['id' => $idCommentaire, 'client' => $idClient]);
+    }
+
+    public static function countAll(PDO $pdo)
+    {
+        return $pdo->query("SELECT COUNT(*) FROM commentaires WHERE soft_deleted = 0")->fetchColumn();
     }
 
     public static function countSoftDeleted(PDO $pdo)
     {
         return $pdo->query("SELECT COUNT(*) FROM commentaires WHERE soft_deleted = 1")->fetchColumn();
     }
-
-    public static function getById(PDO $pdo, int $id)
-    {
-        $sql = "SELECT * FROM commentaires WHERE id_theme = :id";
-        $stmt = $pdo->prepare($sql);
-        $stmt->execute(['id' => $id]);
-        return $stmt->fetch(PDO::FETCH_OBJ);
-    }
-    public static function update(PDO $pdo, int $id, string $titre, string $contenu)
-    {
-        $sql = "UPDATE commentaires
-                SET titre_com = :titre,
-                    contenu = :contenu
-                WHERE id_com = :id";
-        $stmt = $pdo->prepare($sql);
-        $stmt->execute([
-            'id' => $id,
-            'titre' => $titre,
-            'contenu' => $contenu
-        ]);
-    }
-
 }

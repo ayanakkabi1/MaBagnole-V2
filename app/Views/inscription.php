@@ -1,52 +1,10 @@
-<?php 
-require_once 'classes/Database.php';
+<?php $title = 'INSCRIPTION - MA BAGNOLE'; ?>
+<?php partial('head'); ?>
 
-session_start();
-
-$erreur = null;
-$succes = null;
-
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $nom = $_POST['nom'];
-    $email = $_POST['email'];
-    $mdp = $_POST['password'];
-
-    $db = new Database();
-    $pdo = $db->getPdo();
-
-    $check = $pdo->prepare("SELECT id FROM users WHERE email = ?");
-    $check->execute([$email]);
-    
-    if ($check->fetch()) {
-        $erreur = "Cet email est déjà utilisé.";
-    } else {
-        
-        $mdpHash = password_hash($mdp, PASSWORD_BCRYPT);
-        $dateCreation = date('Y-m-d');
-
-        $insert = $pdo->prepare("INSERT INTO users (nom, email, mot_de_passe_hash, date_creation, role) VALUES (?, ?, ?, ?, 'user')");
-        
-        if ($insert->execute([$nom, $email, $mdpHash, $dateCreation])) {
-            $succes = "Compte créé ! Vous pouvez vous connecter.";
-            
-        } else {
-            $erreur = "Une erreur est survenue lors de l'inscription.";
-        }
-    }
-}
-?>
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>INSCRIPTION - MA BAGNOLE</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-</head>
 <body class="bg-white text-black min-h-screen flex flex-col font-sans">
 
     <header class="border-b-4 border-black p-6 flex justify-between items-center bg-black text-white">
-        <a href="index.php" class="text-2xl font-black italic tracking-tighter">MA BAGNOLE.</a>
+        <a href="/" class="text-2xl font-black italic tracking-tighter">MA BAGNOLE.</a>
         <span class="text-[10px] font-bold uppercase tracking-tighter invisible md:visible italic">Rejoignez la communauté</span>
     </header>
 
@@ -55,7 +13,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <h2 class="text-4xl font-black uppercase mb-2 italic text-center">REJOINDRE</h2>
             <div class="w-16 h-2 bg-black mx-auto mb-8"></div>
             
+            <?php if ($erreur): ?>
+                <div class="border-4 border-red-600 bg-red-100 p-3 mb-4 text-red-700 font-black text-sm">
+                    <?= htmlspecialchars($erreur) ?>
+                </div>
+            <?php endif; ?>
+            <?php if ($succes): ?>
+                <div class="border-4 border-green-600 bg-green-100 p-3 mb-4 text-green-700 font-black text-sm">
+                    <?= htmlspecialchars($succes) ?>
+                </div>
+            <?php endif; ?>
+
             <form action="" method="POST" class="space-y-5">
+                <?= csrf_field() ?>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                     <div>
                         <label class="block uppercase font-black text-[10px] mb-1 italic underline">Nom Complet</label>
@@ -89,7 +59,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             <div class="mt-8 text-center border-t-4 border-black pt-6">
                 <p class="text-xs font-bold uppercase mb-2">Déjà membre ?</p>
-                <a href="connexion.php" class="inline-block border-2 border-black px-4 py-2 font-black uppercase text-sm hover:bg-black hover:text-white transition">
+                <a href="/connexion" class="inline-block border-2 border-black px-4 py-2 font-black uppercase text-sm hover:bg-black hover:text-white transition">
                     Se connecter
                 </a>
             </div>

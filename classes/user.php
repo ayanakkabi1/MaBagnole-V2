@@ -24,6 +24,6 @@ class user  {
     public function getRole():string{ return $this->role;}
     public function setNom(string $nom): void { $this->nom = $nom; }
     public function setEmail(string $email): void { $this->email = $email;}
-    public function setRole(string $role):string{ return $this->role;}
+    public function setRole(string $role): void { $this->role = $role; }
 }
 ?>

@@ -1,0 +1,3 @@
+# Test artifacts / cookies
+*.txt
+!docker/init.sql

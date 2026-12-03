@@ -1,63 +1,13 @@
-<?php
-session_start(); 
-require_once 'classes/Database.php';
-include_once 'classes/blog/Article.php';
-include_once 'classes/blog/Theme.php';
-include_once 'classes/blog/Commentaire.php';
-use Blog\Theme; 
-use Blog\Article;
-use Blog\Commentaire;
-$id_article = isset($_GET['id']) ? (int)$_GET['id'] : null;
-$article = null;
-$commentaires = [];
-
-
-if ($id_article) {
-    try {
-        $db = new Database();
-        $pdo = $db->getPdo();
-
-        
-        $sql = "SELECT a.*, t.titre_theme 
-                FROM articles a 
-                JOIN themes t ON a.id_theme = t.id_theme 
-                WHERE a.id_article = :id AND a.status = 1";
-        
-        $stmt = $pdo->prepare($sql);
-        $stmt->execute(['id' => $id_article]);
-        $article = $stmt->fetch(PDO::FETCH_ASSOC);
-        $commentaires= Commentaire::listerParArticle($pdo,$id_article);
-
-    } catch (Exception $e) {
-        $erreur = "Erreur de base de données.";
-    }
-}
-
-
-if (!$article) {
-    header('Location: blog.php');
-    exit();
-}
-?>
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?= htmlspecialchars($article['titre_article']) ?> - MA BAGNOLE</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-</head>
+<?php $title = $article['titre_article'] . ' - MA BAGNOLE'; ?>
+<?php partial('head'); ?>
 <body class="bg-white text-black font-sans uppercase">
+<?php partial('site_header'); ?>
 
-    <header class="border-b-8 border-black p-6 flex justify-between items-center sticky top-0 bg-white z-50">
-        <a href="blog.php" class="text-xl font-black italic hover:underline decoration-4">← RETOUR_ARCHIVES</a>
-        <div class="flex gap-4">
-            <span class="text-[10px] font-black border-2 border-black px-2 py-1">LECTURE_DOSSIER_<?= $article['id_article'] ?></span>
-        </div>
-    </header>
     
     <main class="max-w-4xl mx-auto p-8 pt-16">
-        
+
+        <a href="/blog" class="text-sm font-black italic underline decoration-2 mb-8 inline-block">← RETOUR AUX ARCHIVES</a>
+
         <div class="mb-12">
             <div class="flex items-center gap-4 mb-6">
                 <span class="bg-black text-white px-3 py-1 text-xs font-black italic">
@@ -93,7 +43,7 @@ if (!$article) {
             <div class="max-w-xs">
                 <p class="text-xs font-black opacity-40 italic uppercase">Fin du dossier technique. Les informations présentées ici sont archivées pour la communauté "MA BAGNOLE".</p>
             </div>
-            <a href="blog.php?theme=<?= $article['id_theme'] ?>" 
+            <a href="/blog?theme=<?= $article['id_theme'] ?>" 
                class="bg-black text-white border-4 border-black px-10 py-5 font-black text-xl hover:bg-white hover:text-black transition-all italic">
                 VOIR PLUS DE #<?= htmlspecialchars($article['titre_theme']) ?>
             </a>
@@ -139,15 +89,10 @@ if (!$article) {
     </div>
 
     <div class="mt-12">
-        <a href="ajout_commentaire.php?id=<?= (int)$id_article ?>" class="text-black border-4 border-black px-8 py-4 font-black italic hover:bg-black hover:text-white transition-all shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] active:shadow-none">
+        <a href="/article/<?= (int) $article['id_article'] ?>/commentaire" class="text-black border-4 border-black px-8 py-4 font-black italic hover:bg-black hover:text-white transition-all shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] active:shadow-none">
             + RÉDIGER_UN_COMMENTAIRE
         </a>
         
     </div>
 </section>
-    <footer class="bg-black text-white p-12 text-center">
-        <p class="text-[10px] font-black tracking-widest uppercase opacity-50">Gazette_Officielle_Ma_Bagnole_2026</p>
-    </footer>
-
-</body>
-</html>
+    <?php partial('site_footer'); ?>
